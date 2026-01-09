@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<title>ミニテトリス</title>
+<style>
+  body {
+    background: #111;
+    color: white;
+    text-align: center;
+    font-family: system-ui, sans-serif;
+  }
+  canvas {
+    background: black;
+    margin-top: 20px;
+  }
+</style>
+</head>
+<body>
+
+<h1>ミニテトリス</h1>
+<p>← → 移動 / ↑ 回転 / ↓ 落下</p>
+
+<canvas id="game" width="200" height="400"></canvas>
+
+<script>
+const canvas = document.getElementById("game");
+const ctx = canvas.getContext("2d");
+const size = 20;
+const cols = 10;
+const rows = 20;
+
+let board = Array.from({length: rows}, () => Array(cols).fill(0));
+
+const shapes = [
+  [[1,1,1,1]],       // I
+  [[1,1],[1,1]],     // O
+  [[0,1,0],[1,1,1]]  // T
+];
+
+let piece = newPiece();
+let px = 3, py = 0;
+
+function newPiece() {
+  return shapes[Math.floor(Math.random()*shapes.length)];
+}
+
+function draw() {
+  ctx.clearRect(0,0,200,400);
+
+  board.forEach((row,y)=>{
+    row.forEach((v,x)=>{
+      if(v){
+        ctx.fillStyle="cyan";
+        ctx.fillRect(x*size,y*size,size,size);
+      }
+    });
+  });
+
+  piece.forEach((row,y)=>{
+    row.forEach((v,x)=>{
+      if(v){
+        ctx.fillStyle="yellow";
+        ctx.fillRect((px+x)*size,(py+y)*size,size,size);
+      }
+    });
+  });
+}
+
+function collide(nx, ny, p=piece) {
+  return p.some((row,y)=>
+    row.some((v,x)=>{
+      if(!v) return false;
+      let X = nx + x;
+      let Y = ny + y;
+      return X<0 || X>=cols || Y>=rows || board[Y]?.[X];
+    })
+  );
+}
+
+function merge() {
+  piece.forEach((row,y)=>{
+    row.forEach((v,x)=>{
+      if(v) board[py+y][px+x]=1;
+    });
+  });
+}
+
+function rotate() {
+  const r = piece[0].map((_,i)=>piece.map(row=>row[i]).reverse());
+  if(!collide(px,py,r)) piece=r;
+}
+
+function clearLines() {
+  board = board.filter(row=>row.some(v=>!v));
+  while(board.length<rows) board.unshift(Array(cols).fill(0));
+}
+
+function drop() {
+  if(!collide(px,py+1)) py++;
+  else{
+    merge();
+    clearLines();
+    piece=newPiece();
+    px=3; py=0;
+  }
+}
+
+document.addEventListener("keydown",e=>{
+  if(e.key==="ArrowLeft" && !collide(px-1,py)) px--;
+  if(e.key==="ArrowRight" && !collide(px+1,py)) px++;
+  if(e.key==="ArrowDown") drop();
+  if(e.key==="ArrowUp") rotate();
+});
+
+setInterval(()=>{
+  drop();
+  draw();
+},500);
+</script>
+
+</body>
+</html>
